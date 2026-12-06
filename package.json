@@ -1,5 +1,6 @@
 {
   "name": "curiousdisplay",
+  "productName": "CuriousDisplay",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -8,6 +9,7 @@
   "scripts": {
     "start": "npm run build && electron .",
     "build": "ng build && tsc -p tsconfig.electron.json",
+    "build:exe": "npm run build && electron-builder --win portable --x64 --publish never",
     "typecheck": "ngc -p tsconfig.app.json --noEmit && tsc -p tsconfig.electron.json --noEmit && tsc -p tsconfig.spec.json --noEmit",
     "test": "npm run test:renderer && npm run test:electron",
     "test:renderer": "ng test --watch=false",
@@ -16,6 +18,7 @@
   "dependencies": {
     "@angular/core": "^21.0.0",
     "@angular/platform-browser": "^21.0.0",
+    "koffi": "^3.4.1",
     "rxjs": "^7.8.0",
     "tslib": "^2.8.0"
   },
@@ -26,6 +29,7 @@
     "@angular/compiler-cli": "^21.0.0",
     "@types/node": "^24.0.0",
     "electron": "^45.6.1",
+    "electron-builder": "^26.18.1",
     "jsdom": "^28.1.0",
     "typescript": "~5.9.3",
     "vitest": "^4.1.12"

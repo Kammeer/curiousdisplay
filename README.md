@@ -12,9 +12,20 @@ CuriousDisplay will use poe.ninja for league-specific market estimates where ava
 
 ## Status
 
-The Windows prototype uses Electron, TypeScript and Angular. It shows the app as an overlay on demand and counts scan hotkey activations. Both views use a [shared dark palette with a gold accent](src/styles.css). Screenshot capture and OCR are planned for the next milestone.
+The Windows prototype uses Electron, TypeScript and Angular. It starts in the system tray and opens as an overlay in Path of Exile 1. The overlay uses a [dark palette with a gold accent](src/styles.css) and counts scan hotkey activations. Screenshot capture and OCR are planned for the next milestone.
 
-## Run locally
+## Build the Windows executable
+
+On Windows, install Node.js 24 LTS with npm and run these commands from the repository root.
+
+```powershell
+npm ci
+npm run build:exe
+```
+
+Open `out/CuriousDisplay.exe` to run the portable x64 build. The executable bundles Electron and runs without Node.js installed. This local build is unsigned. [Electron Builder portable target](https://www.electron.build/v26/docs/nsis/#portable)
+
+## Run from source
 
 Install Node.js 24 LTS with npm, then run from the repository root:
 
@@ -23,9 +34,12 @@ npm ci
 npm start
 ```
 
-1. In Path of Exile, use **Windowed Fullscreen** or **Windowed** mode.
-2. With the game focused and the cursor on its display, press **Ctrl+Alt+Space** to open CuriousDisplay on top of that display. Press it again or press **Esc** in the overlay to hide the window. The app stays running.
-3. Use **Ctrl+Alt+V** to increment the scan counter. The app shows the registration status of the overlay and scan shortcuts separately.
+## Use CuriousDisplay
+
+1. Look for CuriousDisplay's gold diamond in the Windows system tray. Right-click it for the overlay shortcut status or to **Quit**.
+2. In Path of Exile 1, use **Windowed Fullscreen** or **Windowed** mode. The first time the game has focus after CuriousDisplay starts, a brief message shows whether it's ready or a startup check found a problem. The tray menu keeps the result available. If startup fails before the tray app can run and PoE is out of focus, Windows shows an error dialog.
+3. With the game focused, press **Ctrl+Alt+Space** to open CuriousDisplay on the game's display. Press it again or press **Esc** to hide the overlay and return focus to the game. Switching to another window also hides the overlay.
+4. Use **Ctrl+Alt+V** to increment the scan counter. The overlay shows the registration status of both shortcuts.
 
 If the overlay shortcut is taken, use PowerShell to set an alternate shortcut for the current session before launching the app:
 
@@ -34,13 +48,15 @@ $env:CURIOUSDISPLAY_OVERLAY_SHORTCUT = 'Ctrl+Alt+O'
 npm start
 ```
 
+Run `& .\out\CuriousDisplay.exe` in place of `npm start` to use the override with the portable build.
+
 ## Tests and CI
 
 - `npm test` runs both Vitest suites once. Use `npm run test:renderer` for the Angular component tests or `npm run test:electron` for the Electron main process and preload tests.
 - `npm run typecheck` checks Angular templates and TypeScript for the app and tests. `npm run build` compiles the desktop app.
 - The [CI workflow](.github/workflows/ci.yml) installs locked dependencies, type-checks, tests and builds on Windows with Node.js 24. It runs on pull requests targeting `main` and on pushes to `main`.
 
-The automated tests use a simulated DOM and Electron API mocks. Check both system-wide shortcuts and overlay placement in the Windows app for native behavior.
+The automated tests use a simulated DOM and Electron API mocks. For the in-game check, run both apps in Windowed Fullscreen and confirm that **Ctrl+Alt+Space** opens CuriousDisplay and **Ctrl+Space**, if assigned in Awakened PoE Trade, opens that app's overlay. Check that closing CuriousDisplay returns focus to the game.
 
 The [development notes](codex/README.md) describe the first milestone and open decisions. The [changelog](CHANGELOG.md) tracks project changes.
 

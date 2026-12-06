@@ -16,7 +16,7 @@ declare global {
         <section aria-labelledby="overlay-heading">
           <div class="shortcut"><h2 id="overlay-heading">Overlay</h2> <kbd>{{ hotkey.overlay.accelerator }}</kbd></div>
           @if (hotkey.overlay.registered) {
-            <p>Press the shortcut to show or hide CuriousDisplay. Press Esc to dismiss the overlay.</p>
+            <p>Use the shortcut in Path of Exile to open the overlay. Press it again or press Esc to return to the game.</p>
           } @else {
             <p class="error">Could not register the overlay shortcut. Check the key combination or close the app using it, then restart CuriousDisplay.</p>
           }

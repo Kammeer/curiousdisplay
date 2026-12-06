@@ -1,0 +1,17 @@
+appId: io.github.kammeer.curiousdisplay
+directories:
+  output: out
+files:
+  - dist/electron/**
+  - dist/ui/browser/**
+  - assets/tray.ico
+  - LICENSE
+asarUnpack:
+  - assets/tray.ico
+  - node_modules/@koromix/koffi-win32-x64/**
+npmRebuild: false
+win:
+  icon: assets/tray.ico
+  signExecutable: false
+portable:
+  artifactName: CuriousDisplay.exe
