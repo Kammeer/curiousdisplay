@@ -12,7 +12,7 @@ CuriousDisplay will use poe.ninja for league-specific market estimates where ava
 
 ## Status
 
-The first Windows prototype uses Electron, TypeScript and Angular. It shows whether the global hotkey was registered and counts activations. Screenshot capture and OCR are planned for the next milestone.
+The Windows prototype uses Electron, TypeScript and Angular. It shows the app as an overlay on demand and counts scan hotkey activations. Both views use a [shared dark palette with a gold accent](src/styles.css). Screenshot capture and OCR are planned for the next milestone.
 
 ## Run locally
 
@@ -23,7 +23,16 @@ npm ci
 npm start
 ```
 
-Press **Ctrl+Alt+V**, including while another window is focused, and check that the activation count increases. The app reports if the shortcut is unavailable.
+1. In Path of Exile, use **Windowed Fullscreen** or **Windowed** mode.
+2. With the game focused and the cursor on its display, press **Ctrl+Alt+Space** to open CuriousDisplay on top of that display. Press it again or press **Esc** in the overlay to hide the window. The app stays running.
+3. Use **Ctrl+Alt+V** to increment the scan counter. The app shows the registration status of the overlay and scan shortcuts separately.
+
+If the overlay shortcut is taken, use PowerShell to set an alternate shortcut for the current session before launching the app:
+
+```powershell
+$env:CURIOUSDISPLAY_OVERLAY_SHORTCUT = 'Ctrl+Alt+O'
+npm start
+```
 
 ## Tests and CI
 
@@ -31,7 +40,7 @@ Press **Ctrl+Alt+V**, including while another window is focused, and check that 
 - `npm run typecheck` checks Angular templates and TypeScript for the app and tests. `npm run build` compiles the desktop app.
 - The [CI workflow](.github/workflows/ci.yml) installs locked dependencies, type-checks, tests and builds on Windows with Node.js 24. It runs on pull requests targeting `main` and on pushes to `main`.
 
-The automated tests use a simulated DOM and Electron API mocks. Check the system-wide shortcut in the Windows app for native behavior.
+The automated tests use a simulated DOM and Electron API mocks. Check both system-wide shortcuts and overlay placement in the Windows app for native behavior.
 
 The [development notes](codex/README.md) describe the first milestone and open decisions. The [changelog](CHANGELOG.md) tracks project changes.
 
@@ -39,7 +48,7 @@ The [development notes](codex/README.md) describe the first milestone and open d
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
-The project is designed as a standalone application. Each manual scan hotkey captures one screenshot for local recognition. The player controls movement and reward selection. See the [Grinding Gear Games third-party policy](https://www.pathofexile.com/developer/docs#policy).
+CuriousDisplay runs as a standalone desktop application. The planned scan feature will take one screenshot per manual scan keypress for local recognition. The player controls movement and reward selection. [Grinding Gear Games third-party policy](https://www.pathofexile.com/developer/docs#policy)
 
 Market data is planned through the [documented poe.ninja economy API](https://poe.ninja/docs/api), subject to its [terms](https://poe.ninja/terms/).
 

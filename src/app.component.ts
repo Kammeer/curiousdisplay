@@ -12,19 +12,26 @@ declare global {
   template: `
     <main>
       <h1>CuriousDisplay</h1>
-      <section aria-label="Global hotkey" aria-live="polite">
-        <div class="shortcut"><kbd>Ctrl</kbd> <span>+</span> <kbd>Alt</kbd> <span>+</span> <kbd>V</kbd></div>
-        @if (state(); as hotkey) {
+      @if (state(); as hotkey) {
+        <section aria-labelledby="overlay-heading">
+          <div class="shortcut"><h2 id="overlay-heading">Overlay</h2> <kbd>{{ hotkey.overlay.accelerator }}</kbd></div>
+          @if (hotkey.overlay.registered) {
+            <p>Press the shortcut to show or hide CuriousDisplay. Press Esc to dismiss the overlay.</p>
+          } @else {
+            <p class="error">Could not register the overlay shortcut. Check the key combination or close the app using it, then restart CuriousDisplay.</p>
+          }
+        </section>
+        <section aria-labelledby="scan-heading" aria-live="polite">
+          <div class="shortcut"><h2 id="scan-heading">Scan</h2> <kbd>Ctrl+Alt+V</kbd></div>
           @if (hotkey.registered) {
-            <p>Global hotkey active. Try it while another window has focus.</p>
             <p class="count">Activations <strong>{{ hotkey.count }}</strong></p>
           } @else {
-            <p class="error">Could not register the hotkey. Close any app using this shortcut and restart CuriousDisplay.</p>
+            <p class="error">Could not register the scan shortcut. Close any app using it and restart CuriousDisplay.</p>
           }
-        } @else {
-          <p>{{ error() || 'Checking hotkey registration…' }}</p>
-        }
-      </section>
+        </section>
+      } @else {
+        <p role="status">{{ error() || 'Checking hotkey registration…' }}</p>
+      }
       <footer>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</footer>
     </main>
   `,
