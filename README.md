@@ -12,7 +12,18 @@ CuriousDisplay will use poe.ninja for league-specific market estimates where ava
 
 ## Status
 
-Early planning. The desktop app and installer are pending. The intended stack is Electron and TypeScript, with local OCR and a first prototype for Windows in borderless windowed mode.
+The first Windows prototype uses Electron, TypeScript and Angular. It shows whether the global hotkey was registered and counts activations. Screenshot capture and OCR are planned for the next milestone.
+
+## Run locally
+
+Install Node.js 24 LTS with npm, then run from the repository root:
+
+```sh
+npm ci
+npm start
+```
+
+Press **Ctrl+Alt+V**, including while another window is focused, and check that the activation count increases. The app reports if the shortcut is unavailable. Run `npm run typecheck` to check Angular templates and Electron TypeScript.
 
 The [development notes](codex/README.md) describe the first milestone and open decisions. The [changelog](CHANGELOG.md) tracks project changes.
 

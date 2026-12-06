@@ -13,13 +13,17 @@ The session is a collection of individual snapshots. Each deliberate scan keypre
 - Show market estimates and curated ratings with clear labels. Preserve unknown prices and ambiguous matches. Decide how to rank conflicting signals after reviewing sample reward rooms.
 - Use a readily editable data file for the first rules. Decide later whether the maintainer's complete list ships with the app or stays local.
 
-## First milestone
+## Progress and next milestones
 
-1. Verify a Windows development environment with Git and an LTS Node.js distribution that includes npm.
-2. Create the Electron and TypeScript app with a dev command, a type check and a locked dependency tree.
-3. Evaluate local OCR against representative Curio tooltips. Include Replica names and rare bases with defence-related enchantments.
-4. Validate a manual hotkey capture in borderless PoE and display the recognized tooltip details. Record the tested display scaling, resolution and game language.
-5. Add wing sessions, the initial curated rules and documented poe.ninja economy coverage for items we can match confidently.
+- The Electron, TypeScript and Angular prototype reports whether Ctrl+Alt+V is registered and counts activations. The maintainer verified the shortcut with Path of Exile open.
+- Next, capture one frame per manual hotkey press and evaluate local OCR against representative Curio tooltips. Include Replica names and rare bases with defence-related enchantments. Record the display scaling, resolution and game language used in the in-game check.
+- Then add wing sessions, the initial curated rules and documented poe.ninja economy coverage for items we can match confidently.
+
+## Proposed testing and CI
+
+- Start with a single GitHub Actions job using Node.js 24 on Windows for pull requests and pushes to main. Run `npm ci`, `npm run typecheck`, and `npm run build`. [GitHub Actions Node.js guide](https://docs.github.com/en/actions/tutorials/build-and-test-code/nodejs)
+- Add Vitest cases as the core logic lands. Cover tooltip parsing, ambiguous or incomplete OCR, session progress, repeated scans, and pricing and rating fallbacks. Use representative fixtures and mock external price requests. Add the test command to CI at that point. [Angular testing guide](https://angular.dev/guide/testing)
+- Review coverage of critical branches during pull requests. Consider a coverage threshold for mature modules when representative fixtures exist. Keep PoE hotkey and capture checks manual on Windows while those paths depend on the game and desktop environment.
 
 ## Working with Codex
 

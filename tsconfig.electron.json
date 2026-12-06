@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "strict": true,
+    "rootDir": "electron",
+    "outDir": "dist/electron",
+    "types": ["node"]
+  },
+  "include": ["electron/**/*.cts"]
+}

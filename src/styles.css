@@ -1,0 +1,24 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #151b24;
+  color: #eef0f4;
+}
+
+body { margin: 0; }
+main { padding: 28px; }
+h1 { margin: 0 0 20px; font-size: 1.65rem; }
+
+section {
+  padding: 18px;
+  background: #202936;
+  border: 1px solid #354354;
+  border-radius: 12px;
+}
+
+.shortcut { display: flex; align-items: center; gap: 8px; }
+kbd { padding: 4px 8px; border: 1px solid #637790; border-radius: 5px; }
+p { margin: 12px 0 0; line-height: 1.4; }
+.count { display: flex; justify-content: space-between; }
+.error { color: #ffb8ab; }
+footer { margin-top: 20px; font-size: 0.8rem; color: #bac5d2; }
