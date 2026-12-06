@@ -17,4 +17,5 @@ The curated Heist list is planned as a local user file. Its publication and lice
 
 - Process scans locally. Explain capture, retention and network requests in the release documentation based on what the app actually does. Review screenshot fixtures for personal information and permission to publish.
 - Keep the Electron renderer isolated and sandboxed, with Node integration disabled and a narrow validated IPC interface via preload. [Electron security guide](https://www.electronjs.org/docs/latest/tutorial/security)
-- Build and test the installer on Windows. Decide how to sign releases when packaging is ready. Publish the release from a version tag with build instructions and the matching changelog.
+- `npm run build:exe` produces the unsigned portable Windows x64 executable for local testing. Publish the release from a version tag with build instructions and the matching changelog.
+- [ ] Sign the portable Windows executable and verify its Authenticode signature before publishing the first downloadable release.

@@ -33,7 +33,7 @@ describe('Hotkey status component', () => {
     await fixture.whenStable();
 
     expect(element.textContent).toContain('Ctrl+Alt+Space');
-    expect(element.textContent).toContain('show or hide CuriousDisplay');
+    expect(element.textContent).toContain('Use the shortcut in Path of Exile');
     expect(element.querySelector('.count')?.textContent).toContain('Activations 2');
   });
 
