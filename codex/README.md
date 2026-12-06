@@ -19,11 +19,12 @@ The session is a collection of individual snapshots. Each deliberate scan keypre
 - Next, capture one frame per manual hotkey press and evaluate local OCR against representative Curio tooltips. Include Replica names and rare bases with defence-related enchantments. Record the display scaling, resolution and game language used in the in-game check.
 - Then add wing sessions, the initial curated rules and documented poe.ninja economy coverage for items we can match confidently.
 
-## Proposed testing and CI
+## Testing and CI
 
-- Start with a single GitHub Actions job using Node.js 24 on Windows for pull requests and pushes to main. Run `npm ci`, `npm run typecheck`, and `npm run build`. [GitHub Actions Node.js guide](https://docs.github.com/en/actions/tutorials/build-and-test-code/nodejs)
-- Add Vitest cases as the core logic lands. Cover tooltip parsing, ambiguous or incomplete OCR, session progress, repeated scans, and pricing and rating fallbacks. Use representative fixtures and mock external price requests. Add the test command to CI at that point. [Angular testing guide](https://angular.dev/guide/testing)
-- Review coverage of critical branches during pull requests. Consider a coverage threshold for mature modules when representative fixtures exist. Keep PoE hotkey and capture checks manual on Windows while those paths depend on the game and desktop environment.
+- Use Angular's Vitest runner and jsdom for renderer specs in `src/`. Use Vitest with mocked Electron APIs for specs in `electron/`. Run both suites with `npm test`. [Angular testing guide](https://angular.dev/guide/testing)
+- The [CI workflow](../.github/workflows/ci.yml) runs `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` in one Node.js 24 job on Windows for pull requests targeting `main` and pushes to `main`. [GitHub Actions Node.js guide](https://docs.github.com/en/actions/tutorials/build-and-test-code/nodejs)
+- Extend the suites as the core logic lands. Cover tooltip parsing, ambiguous or incomplete OCR, session progress, repeated scans, and pricing and rating fallbacks. Use representative fixtures and mock external price requests.
+- Keep native Windows hotkey and in-game capture checks manual. Consider a coverage threshold for mature modules once representative fixtures exist.
 
 ## Working with Codex
 

@@ -18,6 +18,14 @@
             "baseHref": "./",
             "optimization": { "styles": { "inlineCritical": false } }
           }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "buildTarget": "curiousdisplay:build",
+            "tsConfig": "tsconfig.spec.json",
+            "include": ["src/**/*.spec.ts"]
+          }
         }
       }
     }
