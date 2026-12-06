@@ -17,6 +17,7 @@ The session is a collection of individual snapshots. Each deliberate scan keypre
 
 - The Electron, TypeScript and Angular prototype reports whether Ctrl+Alt+V is registered and counts activations. The maintainer verified the shortcut with Path of Exile open.
 - Ctrl+Alt+Space toggles the existing window as an always-on-top overlay on the display under the cursor. It leaves Ctrl+Space free for the maintainer's Awakened PoE Trade binding. The renderer reports each shortcut's registration status and `CURIOUSDISPLAY_OVERLAY_SHORTCUT` overrides the overlay binding at launch. Verify toggle, Escape dismissal and focus return in PoE's Windowed Fullscreen mode.
+- Use the shared `--color-*` properties in [src/styles.css](../src/styles.css) for app and overlay components. The palette uses dark neutral surfaces and a Curio-inspired gold accent. Keep the Electron startup background in sync with `--color-background`.
 - Next, capture one frame per manual hotkey press and evaluate local OCR against representative Curio tooltips. Include Replica names and rare bases with defence-related enchantments. Record the display scaling, resolution and game language used in the in-game check.
 - Then add wing sessions, the initial curated rules and documented poe.ninja economy coverage for items we can match confidently.
 

@@ -38,7 +38,7 @@ async function openWindow(): Promise<void> {
     minWidth: 360,
     minHeight: 300,
     autoHideMenuBar: true,
-    backgroundColor: '#151b24',
+    backgroundColor: '#111113', // Match --color-background in src/styles.css before the renderer paints.
     webPreferences: {
       preload: join(__dirname, 'preload.cjs'),
       contextIsolation: true,

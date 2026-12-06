@@ -2,6 +2,7 @@
 
 ## 2026-12-06
 
+- Verified the shared dark palette on Windows with Node.js 24.22.3. The built Electron renderer resolved the background, panel, border, text, and gold shortcut colors from `src/styles.css`. The preview uses the same values. The type checks, production build and all 15 Vitest cases passed.
 - Verified the overlay on Windows with Node.js 24.22.3. All 15 Vitest cases, type checks and the production build passed. A native Electron smoke test registered both shortcuts with Windows and exercised their callbacks against a separate borderless test window. The overlay took focus above that window, hid on toggle and Escape, and kept the scan count independent. Physical shortcut input and focus return in Path of Exile are still open checks.
 - Verified all ten Vitest integration tests, the type checks and the production build on Windows with Node.js 24.22.3. Angular compiles the renderer specs and runs them in jsdom. The standalone Electron suite explicitly adds `.cts` to Vite's TypeScript filter so it can exercise the existing CommonJS entry points with Electron API mocks. Native hotkey behavior and in-game capture remain manual checks.
 - Verified the Electron and Angular prototype on Windows with Node.js 24.23.0. Ctrl+Alt+V was registered and incremented the rendered counter while a separate window had focus. The maintainer also confirmed the counter increased while Path of Exile was open. The display mode was not recorded. In-game capture and OCR still need verification.

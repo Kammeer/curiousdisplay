@@ -12,7 +12,7 @@ CuriousDisplay will use poe.ninja for league-specific market estimates where ava
 
 ## Status
 
-The Windows prototype uses Electron, TypeScript and Angular. It shows the app as an overlay on demand and counts scan hotkey activations. Screenshot capture and OCR are planned for the next milestone.
+The Windows prototype uses Electron, TypeScript and Angular. It shows the app as an overlay on demand and counts scan hotkey activations. Both views use a [shared dark palette with a gold accent](src/styles.css). Screenshot capture and OCR are planned for the next milestone.
 
 ## Run locally
 
