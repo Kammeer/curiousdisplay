@@ -4,9 +4,9 @@ CuriousDisplay is a planned Windows desktop overlay for Path of Exile 1 players 
 
 ## Planned workflow
 
-1. Start a scan session when you enter the reward room.
-2. Hover each reward and press the scan hotkey once to capture its visible tooltip. The overlay confirms the match or asks you to retry.
-3. Finish the session to see a ranked summary of the scanned rewards, with estimated prices and short explanations for noteworthy items.
+1. Hover the first reward and press the scan hotkey to start the wing session and capture its tooltip.
+2. Press the same hotkey once for each remaining reward. The overlay confirms each match and shows your progress or asks you to retry.
+3. After five confirmed rewards, the overlay automatically shows a ranked summary with estimated prices and short explanations for noteworthy items.
 
 CuriousDisplay will use poe.ninja for league-specific market estimates where available. A hand-maintained Heist rule list will evaluate combinations of base type and enchantment. For example, a Twilight Regalia with a defence-related enchant can receive a higher rating than a less desirable base with the same enchant. The overlay will label the source and uncertainty of each estimate. Items can receive a qualitative rating even when market data is unavailable.
 
@@ -26,4 +26,4 @@ Market data is planned through the [documented poe.ninja economy API](https://po
 
 ## License
 
-The project is intended to be open source. License selection is pending.
+CuriousDisplay's software and accompanying project documentation are licensed under the [MIT License](LICENSE).

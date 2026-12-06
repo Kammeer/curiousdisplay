@@ -2,9 +2,11 @@
 
 ## Source license
 
-The recommended starting point is MIT for the project's own code. It permits reuse, modification and distribution subject to preserving the copyright and license notice. Confirm the license and copyright holder before adding the standard LICENSE file. A public repository alone does not grant an open-source license. [MIT license](https://choosealicense.com/licenses/mit/) · [GitHub licensing guide](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository)
+The project's own software and accompanying documentation are available under the [MIT License](../LICENSE), with Kammer named in the copyright notice.
 
 If code is copied or adapted from another project, check its license and retain the notices it requires. Keep external data, artwork and screenshots out of the license grant for the project's own code. Check redistribution rights before including third-party material in the repository or installer.
+
+The curated Heist list is planned as a local user file. Its publication and licensing are open decisions. If Kammer publishes the original ratings and notes as a separate dataset, CC BY 4.0 is an option for reuse with attribution. Record the chosen dataset license and its scope alongside the file and in the root README. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 ## Game integration and market data
 

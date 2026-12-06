@@ -2,7 +2,7 @@
 
 ## Product scope
 
-The first version helps PoE 1 Grand Heist farmers choose one reward per wing. A session collects the visible Curio Display tooltips the player manually scans and ends when the player opens the summary. Show how many rewards were captured and which scans need another attempt.
+The first version helps PoE 1 Grand Heist farmers choose one reward per wing. The first scan starts a session. The overlay shows progress toward five confirmed rewards and flags scans that need another attempt. The fifth confirmed reward automatically opens the summary.
 
 The session is a collection of individual snapshots. Each deliberate scan keypress captures one frame. Once the expected rewards are collected, the overlay can show the summary automatically using the existing scan results. A single shortcut that starts a stream and reads successive tooltips as the player moves would exceed the one-read-per-keypress limit in [GGG's overlay rules](https://www.pathofexile.com/developer/docs#policy).
 

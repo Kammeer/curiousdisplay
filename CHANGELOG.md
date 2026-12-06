@@ -2,5 +2,7 @@
 
 ## Unreleased
 
+- Added the MIT License for CuriousDisplay's software and accompanying documentation.
+- Specified automatic display of the wing summary after five confirmed scans.
 - Documented the Grand Heist scan workflow and the planned combination of market prices and curated Heist ratings.
 - Added repository instructions, project notes and publishing guidance for development with Codex.
