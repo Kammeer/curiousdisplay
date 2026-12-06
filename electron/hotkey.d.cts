@@ -1,6 +1,7 @@
 export interface HotkeyState {
   registered: boolean;
   count: number;
+  overlay: { accelerator: string; registered: boolean };
 }
 
 export interface HotkeyBridge {

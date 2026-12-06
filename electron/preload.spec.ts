@@ -15,6 +15,7 @@ const { contextBridge, ipcRenderer } = vi.hoisted(() => ({
 vi.mock('electron', () => ({ contextBridge, ipcRenderer }));
 
 describe('Electron hotkey bridge', () => {
+  const overlay = { accelerator: 'Ctrl+Alt+Space', registered: true };
   let hotkey: HotkeyBridge;
 
   beforeEach(async () => {
@@ -27,7 +28,7 @@ describe('Electron hotkey bridge', () => {
   });
 
   it('returns the status from the main process', async () => {
-    const state = { registered: true, count: 1 };
+    const state = { registered: true, count: 1, overlay };
     ipcRenderer.invoke.mockResolvedValue(state);
 
     await expect(hotkey.getState()).resolves.toEqual(state);
@@ -38,7 +39,7 @@ describe('Electron hotkey bridge', () => {
     const listener = vi.fn();
     const unsubscribe = hotkey.onStateChange(listener);
     const [channel, handler] = ipcRenderer.on.mock.calls[0];
-    const state = { registered: true, count: 2 };
+    const state = { registered: true, count: 2, overlay };
 
     expect(channel).toBe('hotkey:state-changed');
     handler({}, state);
