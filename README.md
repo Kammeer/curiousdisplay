@@ -23,7 +23,15 @@ npm ci
 npm start
 ```
 
-Press **Ctrl+Alt+V**, including while another window is focused, and check that the activation count increases. The app reports if the shortcut is unavailable. Run `npm run typecheck` to check Angular templates and Electron TypeScript.
+Press **Ctrl+Alt+V**, including while another window is focused, and check that the activation count increases. The app reports if the shortcut is unavailable.
+
+## Tests and CI
+
+- `npm test` runs both Vitest suites once. Use `npm run test:renderer` for the Angular component tests or `npm run test:electron` for the Electron main process and preload tests.
+- `npm run typecheck` checks Angular templates and TypeScript for the app and tests. `npm run build` compiles the desktop app.
+- The [CI workflow](.github/workflows/ci.yml) installs locked dependencies, type-checks, tests and builds on Windows with Node.js 24. It runs on pull requests targeting `main` and on pushes to `main`.
+
+The automated tests use a simulated DOM and Electron API mocks. Check the system-wide shortcut in the Windows app for native behavior.
 
 The [development notes](codex/README.md) describe the first milestone and open decisions. The [changelog](CHANGELOG.md) tracks project changes.
 

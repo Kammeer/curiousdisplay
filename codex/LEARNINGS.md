@@ -2,6 +2,7 @@
 
 ## 2026-12-06
 
+- Verified all ten Vitest integration tests, the type checks and the production build on Windows with Node.js 24.22.3. Angular compiles the renderer specs and runs them in jsdom. The standalone Electron suite explicitly adds `.cts` to Vite's TypeScript filter so it can exercise the existing CommonJS entry points with Electron API mocks. Native hotkey behavior and in-game capture remain manual checks.
 - Verified the Electron and Angular prototype on Windows with Node.js 24.23.0. Ctrl+Alt+V was registered and incremented the rendered counter while a separate window had focus. The maintainer also confirmed the counter increased while Path of Exile was open. The display mode was not recorded. In-game capture and OCR still need verification.
 - Awakened PoE Trade uses Electron for hotkeys and overlays, Vue for the interface, and clipboard text for item data. The Curio Display prototype should evaluate OCR because the existing Heist Price Checker reports that those rewards cannot be read through the standard item-copy flow. CuriousDisplay's own capture and recognition still need an in-game test. [Awakened PoE Trade FAQ](https://github.com/SnosMe/awakened-poe-trade/blob/master/docs/faq.md) · [Heist Price Checker](https://github.com/z3r0pointflux/heist-price-checker)
 - A rare item's base and enchantment can matter together. The initial counterexample for rule design is a Twilight Regalia and a less desirable base with the same defence-related enchant. The maintainer will provide real examples and ratings.

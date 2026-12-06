@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "rewriteRelativeImportExtensions": true,
+    "types": ["node"],
+    "lib": ["ES2024", "DOM"]
+  },
+  "files": [],
+  "include": ["src/**/*.spec.ts", "electron/**/*.spec.ts"]
+}

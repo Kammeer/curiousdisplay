@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added Vitest integration tests for the hotkey UI and Electron IPC, and a Windows GitHub Actions workflow for type-checking, testing and building.
 - Added an Electron and Angular prototype that reports registration and activations for the global Ctrl+Alt+V shortcut.
 - Added the MIT License for CuriousDisplay's software and accompanying documentation.
 - Specified automatic display of the wing summary after five confirmed scans.
