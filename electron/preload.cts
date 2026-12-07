@@ -4,6 +4,8 @@ import type { HotkeyBridge, HotkeyState } from './hotkey.cjs';
 
 const hotkey: HotkeyBridge = {
   getState: () => ipcRenderer.invoke('hotkey:get-state'),
+  getSettings: () => ipcRenderer.invoke('hotkey:get-settings'),
+  saveSettings: (hotkeys) => ipcRenderer.invoke('hotkey:save-settings', hotkeys),
   onStateChange(listener) {
     const handler = (_event: IpcRendererEvent, state: HotkeyState) => listener(state);
     ipcRenderer.on('hotkey:state-changed', handler);

@@ -15,20 +15,25 @@ The session is a collection of individual snapshots. Each deliberate scan keypre
 
 ## Progress and next milestones
 
-- The Electron, TypeScript and Angular prototype reports whether Ctrl+Alt+V is registered and counts activations. The maintainer verified the shortcut with Path of Exile open.
-- CuriousDisplay starts in the Windows system tray. Ctrl+Alt+Space opens the always-on-top overlay on the display of the focused Path of Exile 1 window. The tray menu shows the overlay binding's registration status and provides Quit. `CURIOUSDISPLAY_OVERLAY_SHORTCUT` overrides the overlay binding at launch.
-- `npm run build:exe` packages a portable Windows x64 executable in `out/` with Electron Builder. Both launch paths load the overlay and check hotkey registration before announcing the result in the tray menu and the next time PoE 1 has focus. Extend `checkStartup`'s list with asynchronous API checks once the app needs them. Current startup checks are local.
+- The Electron, TypeScript and Angular prototype reports whether the scan shortcut is registered and counts activations. The maintainer verified the default Ctrl+Alt+V with Path of Exile open.
+- CuriousDisplay starts in the Windows system tray. The overlay shortcut defaults to Ctrl+Space and opens a frameless, always-on-top panel with a translucent backdrop over the focused Path of Exile 1 client area. The panel can scroll when space is limited and keeps its scrollbar hidden. The tray menu shows the overlay binding's registration status and provides Settings and Quit.
+- The overlay starts on Last wing and keeps the selected page while the app runs. Wing history reserves a place for completed wings and a currency total. The wing views use empty states until capture, wing tracking and totals are implemented. The Shortcuts page shows live bindings and scan activations. About and Legal notice provide the project description and MIT license attribution.
+- The Settings window edits both hotkeys and stores them under `hotkeys` in the Electron user data folder's `settings.json`. Changes apply during the current session after the modified bindings register successfully. `CURIOUSDISPLAY_OVERLAY_SHORTCUT` still takes precedence at launch and locks the overlay field during that session.
+- `npm run build:exe` stages the portable Windows x64 build with Electron Builder and replaces `out/CuriousDisplay.exe` after packaging succeeds. The staging directory is removed at the end of the build. Both launch paths load the overlay and check hotkey registration before announcing the result in the tray menu and the next time PoE 1 has focus. Extend `checkStartup`'s list with asynchronous API checks once the app needs them. Current startup checks are local.
 - Signing the portable Windows executable is an open task for the first downloadable release. See the [publishing checklist](PUBLISHING.md#first-downloadable-release).
 - Use the shared `--color-*` properties in [src/styles.css](../src/styles.css) for app and overlay components. The palette uses dark neutral surfaces and a Curio-inspired gold accent. Keep the Electron startup background in sync with `--color-background`.
 - Next, capture one frame per manual hotkey press and evaluate local OCR against representative Curio tooltips. Include Replica names and rare bases with defence-related enchantments. Record the display scaling, resolution and game language used in the in-game check.
-- Then add wing sessions, the initial curated rules and documented poe.ninja economy coverage for items we can match confidently.
+- Then add wing sessions, the initial curated rules and documented poe.ninja economy coverage for items we can match confidently. Add league selection in Settings when market estimates can use it.
 
 ## TODO: Windows tray and in-game overlay
 
 - [x] Start CuriousDisplay in the Windows system tray with the app window hidden. Keep the overlay out of the taskbar and provide a Quit action in the tray menu.
-- [x] Open the overlay with Ctrl+Alt+Space only while Path of Exile 1 has focus. Press the shortcut again or Esc to hide the overlay and return focus to the game. Keep CuriousDisplay running in the tray.
+- [x] Open the overlay with its shortcut only while Path of Exile 1 has focus. Press the shortcut again or Esc to hide the overlay and return focus to the game. Keep CuriousDisplay running in the tray.
 - [x] Verify in a display-sized borderless PoE 1 window with both apps running. Ctrl+Alt+Space opened only CuriousDisplay. The installed Awakened PoE Trade profile opened its overlay with Shift+Space. The CuriousDisplay shortcut and Esc both returned focus to PoE.
-- [ ] Repeat the joint in-game check with Ctrl+Space assigned in Awakened PoE Trade. A native test with a separate Windows shortcut registration already confirmed that Ctrl+Space and Ctrl+Alt+Space can fire independently.
+- [x] Confirm that the new Ctrl+Space default opens CuriousDisplay in the game. The maintainer reported that this worked.
+- [x] Confirm that a customized scan shortcut counts activations in PoE. The maintainer verified this with Ctrl+V.
+- [ ] Check customized overlay and scan bindings in PoE, including dismissal, focus return and use alongside Awakened PoE Trade.
+- [ ] Investigate why the backdrop still visibly fills the game view in PoE after disabling the Windows transition. Compare Windowed and Windowed Fullscreen modes and check display scaling.
 
 ## Testing and CI
 
