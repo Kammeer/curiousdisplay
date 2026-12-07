@@ -9,7 +9,7 @@
   "scripts": {
     "start": "npm run build && electron .",
     "build": "ng build && tsc -p tsconfig.electron.json",
-    "build:exe": "npm run build && electron-builder --win portable --x64 --publish never",
+    "build:exe": "npm run build && node scripts/build-exe.mjs",
     "typecheck": "ngc -p tsconfig.app.json --noEmit && tsc -p tsconfig.electron.json --noEmit && tsc -p tsconfig.spec.json --noEmit",
     "test": "npm run test:renderer && npm run test:electron",
     "test:renderer": "ng test --watch=false",

@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const electron = vi.hoisted(() => ({
@@ -5,32 +8,35 @@ const electron = vi.hoisted(() => ({
     requestSingleInstanceLock: vi.fn(() => true),
     whenReady: vi.fn(() => Promise.resolve()),
     getAppPath: vi.fn(() => 'app'),
+    getPath: vi.fn<() => string>(),
     on: vi.fn(),
     quit: vi.fn(),
     exit: vi.fn(),
   },
   globalShortcut: {
     register: vi.fn<(accelerator: string, callback: () => void) => boolean>(),
+    isRegistered: vi.fn<(accelerator: string) => boolean>(),
+    unregister: vi.fn(),
     unregisterAll: vi.fn(),
   },
   dialog: { showErrorBox: vi.fn() },
   ipcMain: {
-    handle: vi.fn<(channel: string, handler: (event: { senderFrame: object }) => unknown) => void>(),
+    handle: vi.fn<(channel: string, handler: (event: { senderFrame: object }, input?: unknown) => unknown) => void>(),
   },
   screen: {
     screenToDipRect: vi.fn((_window, rect) => rect),
-    getDisplayMatching: vi.fn(() => ({ workArea: { x: -1920, y: 40, width: 1920, height: 1040 } })),
   },
   createWindow: vi.fn(),
+  settingsFrame: {},
   loadFile: vi.fn(() => Promise.resolve()),
   window: {
-    getBounds: vi.fn(() => ({ width: 520, height: 420 })),
     getNativeWindowHandle: vi.fn(() => Buffer.alloc(8)),
     hide: vi.fn(),
     isFocused: vi.fn(() => true),
     isVisible: vi.fn(() => true),
+    isDestroyed: vi.fn(() => false),
     on: vi.fn(),
-    setPosition: vi.fn(),
+    setBounds: vi.fn(),
     show: vi.fn(),
   },
   tray: { setToolTip: vi.fn(), setContextMenu: vi.fn(), destroy: vi.fn() },
@@ -45,6 +51,7 @@ const electron = vi.hoisted(() => ({
 const game = vi.hoisted(() => ({
   getFocusedGameWindow: vi.fn<() => { handle: number; bounds: { x: number; y: number; width: number; height: number } } | null>(),
   focusGameWindow: vi.fn(),
+  disableOverlayTransitions: vi.fn(),
   setOverlayTopmost: vi.fn(),
 }));
 
@@ -70,10 +77,13 @@ vi.mock('electron', () => ({
     }
   },
   BrowserWindow: class {
-    webContents = electron.webContents;
+    webContents: typeof electron.webContents;
     loadFile = electron.loadFile;
 
-    constructor(options: unknown) {
+    constructor(options: { title?: string }) {
+      this.webContents = options.title
+        ? { ...electron.webContents, mainFrame: electron.settingsFrame }
+        : electron.webContents;
       electron.createWindow(options);
       Object.assign(this, electron.window);
     }
@@ -82,6 +92,7 @@ vi.mock('electron', () => ({
 
 describe('Electron hotkey handling', () => {
   const gameWindow = { handle: 123, bounds: { x: -1920, y: 0, width: 1920, height: 1080 } };
+  let userData: string;
 
   async function launch() {
     await import('./main.cts');
@@ -92,13 +103,17 @@ describe('Electron hotkey handling', () => {
     vi.resetModules();
     vi.clearAllMocks();
     vi.stubEnv('CURIOUSDISPLAY_OVERLAY_SHORTCUT', undefined);
+    userData = mkdtempSync(join(tmpdir(), 'curiousdisplay-spec-'));
+    electron.app.getPath.mockReturnValue(userData);
     electron.globalShortcut.register.mockReturnValue(true);
+    electron.globalShortcut.isRegistered.mockReturnValue(false);
     electron.window.isFocused.mockReturnValue(true);
     game.getFocusedGameWindow.mockReturnValue(gameWindow);
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
+    rmSync(userData, { recursive: true, force: true });
   });
 
   it('registers Ctrl+Alt+V and reports each activation through IPC', async () => {
@@ -143,11 +158,13 @@ describe('Electron hotkey handling', () => {
   it('starts in the tray with a hidden window and quits from the tray menu', async () => {
     await launch();
 
-    expect(electron.createWindow).toHaveBeenCalledWith(expect.objectContaining({ show: false, skipTaskbar: true }));
+    expect(electron.createWindow).toHaveBeenCalledWith(expect.objectContaining({
+      show: false, skipTaskbar: true, frame: false, transparent: true, resizable: false,
+    }));
     expect(electron.window.show).not.toHaveBeenCalled();
     expect(electron.tray.setToolTip).toHaveBeenCalledWith('CuriousDisplay');
     expect(startupNotice).toHaveBeenCalledWith(expect.anything(), {
-      title: 'Ready', warning: false, messages: ['Press Ctrl+Alt+Space to open the overlay.'],
+      title: 'Ready', warning: false, messages: ['Press Ctrl+Space to open the overlay.'],
     }, expect.any(AbortSignal));
     const [menu] = electron.tray.setContextMenu.mock.calls[0];
     menu.find((item: { label?: string }) => item.label === 'Quit').click();
@@ -176,16 +193,20 @@ describe('Electron hotkey handling', () => {
     expect(game.focusGameWindow).not.toHaveBeenCalled();
   });
 
-  it('toggles the overlay on the game display with Ctrl+Alt+Space and returns focus', async () => {
+  it('toggles the overlay over the game client area with Ctrl+Space and returns focus', async () => {
     await launch();
 
+    const dipBounds = { x: -1536, y: 40, width: 960, height: 640 };
+    electron.screen.screenToDipRect.mockReturnValueOnce(dipBounds);
     const [accelerator, toggle] = electron.globalShortcut.register.mock.calls[1];
-    expect(accelerator).toBe('Ctrl+Alt+Space');
+    expect(accelerator).toBe('Ctrl+Space');
     toggle();
 
     expect(electron.screen.screenToDipRect).toHaveBeenCalledWith(null, gameWindow.bounds);
-    expect(electron.screen.getDisplayMatching).toHaveBeenCalledWith(gameWindow.bounds);
-    expect(electron.window.setPosition).toHaveBeenCalledWith(-1220, 350);
+    expect(electron.window.setBounds).toHaveBeenCalledExactlyOnceWith(dipBounds);
+    expect(game.disableOverlayTransitions).toHaveBeenCalledExactlyOnceWith(electron.window.getNativeWindowHandle.mock.results[0].value);
+    expect(game.disableOverlayTransitions).toHaveBeenCalledBefore(electron.window.show);
+    expect(electron.window.setBounds).toHaveBeenCalledBefore(electron.window.show);
     expect(game.setOverlayTopmost).toHaveBeenLastCalledWith(electron.window.getNativeWindowHandle.mock.results[0].value, true);
     expect(electron.window.show).toHaveBeenCalledOnce();
     expect(electron.window.hide).not.toHaveBeenCalled();
@@ -239,7 +260,7 @@ describe('Electron hotkey handling', () => {
     expect(game.focusGameWindow).not.toHaveBeenCalled();
   });
 
-  it('keeps the tray running when the overlay close button is pressed', async () => {
+  it('keeps the tray running when Windows requests that the overlay close', async () => {
     await launch();
     const [, toggle] = electron.globalShortcut.register.mock.calls[1];
     const [, handleClose] = electron.window.on.mock.calls.find(([channel]) => channel === 'close')!;
@@ -271,8 +292,76 @@ describe('Electron hotkey handling', () => {
     expect(getState({ senderFrame: electron.webContents.mainFrame })).toEqual({
       registered: true,
       count: 0,
+      scanAccelerator: 'Ctrl+Alt+V',
       overlay: { accelerator: 'Ctrl+Alt+O', registered: false },
     });
+  });
+
+  function openSettings() {
+    const [menu] = electron.tray.setContextMenu.mock.lastCall!;
+    menu.find((item: { label?: string }) => item.label === 'Settings…').click();
+    return {
+      sender: { senderFrame: electron.settingsFrame },
+      get: electron.ipcMain.handle.mock.calls.find(([channel]) => channel === 'hotkey:get-settings')![1],
+      save: electron.ipcMain.handle.mock.calls.find(([channel]) => channel === 'hotkey:save-settings')![1],
+    };
+  }
+
+  it('opens Settings from the tray, applies saved shortcuts immediately and loads them after restart', async () => {
+    await launch();
+    const { sender, get, save } = openSettings();
+    expect(electron.loadFile).toHaveBeenLastCalledWith(expect.any(String), { query: { view: 'settings' } });
+    expect(() => save({ senderFrame: electron.webContents.mainFrame }, {})).toThrow('settings window');
+    expect(get(sender)).toMatchObject({ saved: { overlay: 'Ctrl+Space', scan: 'Ctrl+Alt+V' } });
+
+    const hotkeys = { overlay: 'Ctrl+Alt+O', scan: 'F8' };
+    expect(save(sender, hotkeys)).toMatchObject({ settings: { saved: hotkeys } });
+    expect(electron.globalShortcut.unregister.mock.calls).toEqual([['Ctrl+Alt+V'], ['Ctrl+Space']]);
+    expect(electron.webContents.send).toHaveBeenLastCalledWith('hotkey:state-changed', expect.objectContaining({
+      scanAccelerator: 'F8', overlay: { accelerator: 'Ctrl+Alt+O', registered: true },
+    }));
+    expect(JSON.parse(readFileSync(join(userData, 'settings.json'), 'utf8'))).toEqual({ hotkeys });
+
+    vi.resetModules();
+    vi.clearAllMocks();
+    await launch();
+    expect(electron.globalShortcut.register.mock.calls.map(([accelerator]) => accelerator)).toEqual(['F8', 'Ctrl+Alt+O']);
+  });
+
+  it('restores both previous registrations when the second shortcut conflicts', async () => {
+    await launch();
+    const { sender, get, save } = openSettings();
+    electron.globalShortcut.isRegistered.mockImplementation((accelerator) => accelerator === 'Control+F8');
+    expect(save(sender, { overlay: 'Control+F8', scan: 'Ctrl+F8' })).toMatchObject({ error: expect.stringContaining('Overlay shortcut') });
+    expect(electron.globalShortcut.unregister.mock.calls).toEqual([['Ctrl+Alt+V'], ['Ctrl+Space'], ['Ctrl+F8']]);
+    expect(electron.globalShortcut.register.mock.calls.slice(-2).map(([accelerator]) => accelerator)).toEqual(['Ctrl+Alt+V', 'Ctrl+Space']);
+    expect(get(sender)).toMatchObject({ saved: { overlay: 'Ctrl+Space', scan: 'Ctrl+Alt+V' } });
+  });
+
+  it('keeps the launch override active while allowing the scan setting to change', async () => {
+    vi.stubEnv('CURIOUSDISPLAY_OVERLAY_SHORTCUT', 'Ctrl+Alt+O');
+    writeFileSync(join(userData, 'settings.json'), JSON.stringify({ hotkeys: { overlay: 'F9', scan: 'F10' } }));
+    await launch();
+    const { sender, get, save } = openSettings();
+    expect(get(sender)).toMatchObject({ overlayOverride: 'Ctrl+Alt+O', saved: { overlay: 'F9', scan: 'F10' } });
+    expect(save(sender, { overlay: 'F12', scan: 'F8' })).toMatchObject({ settings: { saved: { overlay: 'F9', scan: 'F8' } } });
+    expect(electron.globalShortcut.unregister.mock.calls).toEqual([['F10']]);
+  });
+
+  it('restores active shortcuts if the settings file cannot be replaced', async () => {
+    await launch();
+    const { sender, get, save } = openSettings();
+    mkdirSync(join(userData, 'settings.json'));
+    const report = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      expect(save(sender, { overlay: 'F9', scan: 'F8' })).toMatchObject({ error: expect.stringContaining('Could not save settings') });
+      expect(electron.globalShortcut.unregister.mock.calls.slice(-2)).toEqual([['F8'], ['F9']]);
+      expect(electron.globalShortcut.register.mock.calls.slice(-2).map(([accelerator]) => accelerator)).toEqual(['Ctrl+Alt+V', 'Ctrl+Space']);
+      expect(get(sender)).toMatchObject({ saved: { overlay: 'Ctrl+Space', scan: 'Ctrl+Alt+V' } });
+    } finally {
+      report.mockRestore();
+    }
   });
 
   it('rejects state requests from outside the app window main frame', async () => {
