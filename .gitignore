@@ -10,3 +10,4 @@ coverage/
 .env.*.local
 .local/
 /assets/HeistDisplayCase.webp
+/project-status.html

@@ -12,7 +12,29 @@ CuriousDisplay will use poe.ninja for league-specific market estimates where ava
 
 ## Status
 
-The Windows prototype uses Electron, TypeScript and Angular. It starts in the system tray and opens as an overlay in Path of Exile 1. The overlay starts on **Last wing**. Use the left sidebar to switch to **Wing history**, **Shortcuts**, **About**, or **Legal notice**. The wing views show empty states until reward capture and wing tracking are implemented.
+The Windows prototype uses Electron, TypeScript and Angular. It starts in the system tray and opens as an overlay in Path of Exile 1. The overlay starts on **Last wing**, which shows the current wing's scanned rewards. Use the left sidebar to switch to **Wing history**, **Shortcuts**, **About**, or **Legal notice**. Wing history and market totals are planned.
+
+### Local project overview
+
+Start the editable overview from the repository root with PowerShell 7 or later.
+
+```powershell
+pwsh -NoProfile -File ./scripts/serve-project-status.ps1 -Open
+```
+
+The browser opens [the local overview](http://127.0.0.1:43170/). Add a task under **Nächste Schritte** or **Backlog**, then use **Erledigen** or **Wieder öffnen** to change its status. The server saves standard Markdown checkboxes to [codex/README.md](codex/README.md) in this checkout. Reload the page to see edits made directly in Markdown. Stop the server with Ctrl+C.
+
+Run `pwsh -NoProfile -File ./scripts/build-project-status.ps1` for a read-only `project-status.html` snapshot that opens directly from disk.
+
+### Try local tooltip OCR
+
+Save a cropped Curio tooltip as a PNG in the ignored `.local/` directory, then run this command from the repository root.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File ./scripts/test-tooltip-ocr.ps1 -ImagePath ./.local/tooltip.png -Language en-US
+```
+
+The script prints the lines recognized by Windows OCR. It processes the selected file on this PC and leaves the image in place. Use `-Language de-DE` for a German tooltip, or replace the image and language arguments with `-ListLanguages` to see which OCR languages are installed. This experiment runs separately from the overlay's scan hotkey.
 
 ## Build the Windows executable
 
@@ -41,7 +63,13 @@ npm start
 1. Look for CuriousDisplay in the Windows system tray. Right-click its icon to open **Settings…**, see the overlay shortcut status, or **Quit**. The standard icon is a gold diamond.
 2. In Path of Exile 1, use **Windowed Fullscreen** or **Windowed** mode. The first time the game has focus after CuriousDisplay starts, a brief message shows whether it's ready or a startup check found a problem. The tray menu keeps the result available. If startup fails before the tray app can run and PoE is out of focus, Windows shows an error dialog.
 3. With the game focused, press the overlay shortcut (default **Ctrl+Space**) to open CuriousDisplay. The panel dims the game view underneath. Press the shortcut again or press **Esc** to hide the overlay and return focus to the game. Switching to another window also hides the overlay.
-4. Use the scan shortcut (default **Ctrl+Alt+V**) to increment the scan counter. Open **Shortcuts** in the overlay to see the counter, current bindings, and their registration status.
+4. With PoE 1 focused and the Curio Display titles visible, press the scan shortcut (default **Ctrl+Alt+V**). The app captures the visible game area once and runs local OCR on that frame. Feedback appears at the top right without taking focus. It shows the new rewards, the types detected in the frame and progress toward five. If a title is obscured, reposition in the game and scan again. The preview reads English tooltips and requires the Windows English (United States) OCR language.
+5. Press the overlay shortcut shown in the scan notice (default **Ctrl+Space**) to review results. In **Last wing**, expand **Scanned mods** for the OCR lines and numeric rolls. For supported items, the local reference can correct minor text errors and show the expected roll range. A reference match means the observed value fits the range. Lines outside it or with no clear match still offer manual review. Scan again before completing the wing if lines are missing.
+6. Five recorded rewards complete the wing and save it under **Wing history**. Use **Finish wing** to save a shorter wing. Select **Start new wing** before scanning the next one. When there are two displays with the same reward name, get both in one frame so the scan can count both.
+
+On Windows, completed wings are saved in `%APPDATA%\curiousdisplay\wing-history.json` with their completion dates, OCR text and mod confirmation states. Expand a saved wing to review its rewards or confirm its mods after a restart. Screenshots are processed in memory.
+
+The [starter mod reference](data/curio-mods.en.json) covers Replica Abyssus, Replica Ambu's Charge and Replica Heartbreaker. It records the source and revision alongside each item and the allowed rolls for each modifier. The app preserves the original OCR and stores matches separately in new history entries. A value within the expected range is plausible and can still be a misread digit.
 
 ### Change hotkeys
 
@@ -70,7 +98,7 @@ The [development notes](codex/README.md) describe the first milestone and open d
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
-CuriousDisplay runs as a standalone desktop application. The planned scan feature will take one screenshot per manual scan keypress for local recognition. The player controls movement and reward selection. [Grinding Gear Games third-party policy](https://www.pathofexile.com/developer/docs#policy)
+CuriousDisplay runs as a standalone desktop application. The scan takes one screenshot of the visible game area per manual scan keypress and processes it locally in memory. The player controls movement and reward selection. [Grinding Gear Games third-party policy](https://www.pathofexile.com/developer/docs#policy)
 
 Market data is planned through the [documented poe.ninja economy API](https://poe.ninja/docs/api), subject to its [terms](https://poe.ninja/terms/).
 
