@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added an opt-in local icon preview for the portable executable, system tray and Settings window.
+- Moved the overlay navigation to a left sidebar and made the startup notice fit its message.
 - Expanded the in-game overlay into a larger panel with navigation for Last wing, Wing history, Shortcuts, About, and Legal notice. The wing views show empty states.
 - Disabled Windows opening transitions for the in-game overlay.
 - The portable build replaces `out/CuriousDisplay.exe` after packaging and removes its staging files.
