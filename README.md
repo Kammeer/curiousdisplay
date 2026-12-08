@@ -12,7 +12,7 @@ CuriousDisplay will use poe.ninja for league-specific market estimates where ava
 
 ## Status
 
-The Windows prototype uses Electron, TypeScript and Angular. It starts in the system tray and opens as an overlay in Path of Exile 1. The overlay starts on **Last wing**, with navigation to **Wing history**, **Shortcuts**, **About**, and **Legal notice**. The wing views show empty states until reward capture and wing tracking are implemented.
+The Windows prototype uses Electron, TypeScript and Angular. It starts in the system tray and opens as an overlay in Path of Exile 1. The overlay starts on **Last wing**. Use the left sidebar to switch to **Wing history**, **Shortcuts**, **About**, or **Legal notice**. The wing views show empty states until reward capture and wing tracking are implemented.
 
 ## Build the Windows executable
 
@@ -25,6 +25,8 @@ npm run build:exe
 
 Open `out/CuriousDisplay.exe` to run the portable x64 build. Each successful build replaces that file. Quit the running copy before rebuilding to the same path. The executable bundles Electron and runs without Node.js installed. This local build is unsigned. [Electron Builder portable target](https://www.electron.build/v26/docs/nsis/#portable)
 
+For a local icon preview, point `CURIOUSDISPLAY_PREVIEW_ICON` at an ICO file before running `npm run build:exe`. The preview icon appears in Explorer, the system tray and the Settings window. Clear the variable before preparing a distributable build.
+
 ## Run from source
 
 Install Node.js 24 LTS with npm, then run from the repository root:
@@ -36,7 +38,7 @@ npm start
 
 ## Use CuriousDisplay
 
-1. Look for CuriousDisplay's gold diamond in the Windows system tray. Right-click it to open **Settings…**, see the overlay shortcut status, or **Quit**.
+1. Look for CuriousDisplay in the Windows system tray. Right-click its icon to open **Settings…**, see the overlay shortcut status, or **Quit**. The standard icon is a gold diamond.
 2. In Path of Exile 1, use **Windowed Fullscreen** or **Windowed** mode. The first time the game has focus after CuriousDisplay starts, a brief message shows whether it's ready or a startup check found a problem. The tray menu keeps the result available. If startup fails before the tray app can run and PoE is out of focus, Windows shows an error dialog.
 3. With the game focused, press the overlay shortcut (default **Ctrl+Space**) to open CuriousDisplay. The panel dims the game view underneath. Press the shortcut again or press **Esc** to hide the overlay and return focus to the game. Switching to another window also hides the overlay.
 4. Use the scan shortcut (default **Ctrl+Alt+V**) to increment the scan counter. Open **Shortcuts** in the overlay to see the counter, current bindings, and their registration status.

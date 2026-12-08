@@ -1,4 +1,5 @@
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, screen, Tray } from 'electron';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { HotkeyPreferences, HotkeySettings, HotkeyState, SaveHotkeysResult } from './hotkey.cjs';
 import { defaultHotkeys, loadHotkeys, parseHotkeys, saveHotkeys } from './settings.cjs';
@@ -24,6 +25,8 @@ async function startApp(): Promise<void> {
   const gameWindows = await import('./windows-game.cjs');
   if (shutdown.signal.aborted) return;
   const { disableOverlayTransitions, focusGameWindow, getFocusedGameWindow, setOverlayTopmost } = gameWindows;
+  const previewIconPath = app.isPackaged ? join(process.resourcesPath, 'preview-icon.ico') : undefined;
+  const previewIcon = previewIconPath && existsSync(previewIconPath) ? previewIconPath : undefined;
   const window = new BrowserWindow({
     show: false,
     frame: false,
@@ -59,6 +62,7 @@ async function startApp(): Promise<void> {
       show: false,
       autoHideMenuBar: true,
       backgroundColor: '#111113',
+      icon: previewIcon,
       webPreferences,
     });
     settingsWindow = settings;
@@ -234,7 +238,7 @@ async function startApp(): Promise<void> {
     bindings[action].registered = register(bindings[action]);
   }
 
-  tray = new Tray(join(app.getAppPath(), 'assets', 'tray.ico'));
+  tray = new Tray(previewIcon ?? join(app.getAppPath(), 'assets', 'tray.ico'));
   tray.setToolTip('CuriousDisplay');
   let noticeStatus: StartupStatus | undefined;
   const checks = [

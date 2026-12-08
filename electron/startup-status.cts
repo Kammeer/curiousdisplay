@@ -49,7 +49,8 @@ export async function showStartupNotice(
   const notice = new BrowserWindow({
     title: 'CuriousDisplay startup',
     width: 380,
-    height: status.messages.length > 1 ? 144 : 110,
+    height: 110,
+    useContentSize: true,
     show: false,
     frame: false,
     focusable: false,
@@ -62,6 +63,10 @@ export async function showStartupNotice(
     notice.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     notice.webContents.on('will-navigate', (event) => event.preventDefault());
     await notice.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(noticeHtml(status))}`);
+    // Measure the rendered text in an isolated world while page scripts stay disabled.
+    const height: number = await notice.webContents.executeJavaScriptInIsolatedWorld(1001, [{
+      code: 'Math.ceil(document.body.getBoundingClientRect().height)',
+    }]);
     if (signal.aborted) return false;
 
     // The game can lose focus or move while the notice is loading.
@@ -70,13 +75,15 @@ export async function showStartupNotice(
 
     const bounds = screen.screenToDipRect(null, game.bounds);
     const { workArea } = screen.getDisplayMatching(bounds);
-    const { width, height } = notice.getBounds();
+    const [width] = notice.getContentSize();
     const x = bounds.x + Math.max(0, bounds.width - width - 24);
     const y = bounds.y + 24;
-    notice.setPosition(
-      Math.max(workArea.x, Math.min(x, workArea.x + workArea.width - width)),
-      Math.max(workArea.y, Math.min(y, workArea.y + workArea.height - height)),
-    );
+    notice.setContentBounds({
+      x: Math.max(workArea.x, Math.min(x, workArea.x + workArea.width - width)),
+      y: Math.max(workArea.y, Math.min(y, workArea.y + workArea.height - height)),
+      width,
+      height,
+    });
     notice.showInactive();
     if (!notice.isVisible()) notice.showInactive();
     if (!notice.isVisible()) return false;
@@ -102,9 +109,8 @@ function noticeHtml(status: StartupStatus): string {
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
     <title>CuriousDisplay startup</title>
     <style>
-      body { margin: 0; padding: 14px 16px; border-left: 4px solid ${status.warning ? '#f29285' : '#f2b84b'};
-        background: #1c1c20; color: #f1efed; font: 14px/1.35 'Segoe UI', sans-serif;
-        min-height: 100vh; box-sizing: border-box; }
+      body { margin: 0; padding: 12px 16px; border-left: 4px solid ${status.warning ? '#f29285' : '#f2b84b'};
+        background: #1c1c20; color: #f1efed; font: 14px/1.35 'Segoe UI', sans-serif; }
       h1 { font-size: 15px; margin: 0 0 6px; }
       p { margin: 3px 0 0; color: #c9c5c0; overflow-wrap: anywhere; }
     </style>
