@@ -3,10 +3,17 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { HotkeyPreferences, HotkeySettings, HotkeyState, SaveHotkeysResult } from './hotkey.cjs';
 import { defaultHotkeys, loadHotkeys, parseHotkeys, saveHotkeys } from './settings.cjs';
-import { checkStartup, showStartupNotice, type StartupStatus } from './startup-status.cjs';
+import { checkStartup, showGameNotice, showStartupNotice, type StartupStatus } from './startup-status.cjs';
+import { captureScreenRegion } from './screen-capture.cjs';
+import { recognizeFrame, readRewards } from './curio-scan.cjs';
+import { mergeScan, newWing, wingFeedback } from './wing-scan.cjs';
+import { parseModReview, readWingHistory, reviewReward, saveWing } from './wing-history.cjs';
+import { loadModReference, referenceReward } from './mod-reference.cjs';
+import { createScanShortcut } from './scan-shortcut.cjs';
 import type { WindowHandle } from './windows-game.cjs';
 
 let tray: Tray | undefined;
+let unregisterScan: (() => void) | undefined;
 const shutdown = new AbortController();
 
 const webPreferences = {
@@ -124,6 +131,13 @@ async function startApp(): Promise<void> {
   });
 
   const settingsPath = join(app.getPath('userData'), 'settings.json');
+  const wingHistoryPath = join(app.getPath('userData'), 'wing-history.json');
+  const modReferencePath = join(app.getAppPath(), 'data', 'curio-mods.en.json');
+  let modReference: ReturnType<typeof loadModReference> | undefined;
+  if (existsSync(modReferencePath)) {
+    try { modReference = loadModReference(modReferencePath); }
+    catch { console.error('Could not load the Curio mod reference.'); }
+  }
   let saved = loadHotkeys(settingsPath);
   const overlayOverride = process.env.CURIOUSDISPLAY_OVERLAY_SHORTCUT?.trim() || undefined;
   const bindings = {
@@ -131,7 +145,17 @@ async function startApp(): Promise<void> {
     overlay: { accelerator: overlayOverride ?? saved.overlay, registered: false, activate: toggleOverlay },
   };
   const actions = ['scan', 'overlay'] as const;
+  type Action = (typeof actions)[number];
+  const scanShortcut = createScanShortcut(window, scan);
+  unregisterScan = scanShortcut.unregister;
   let count = 0;
+  let wing = newWing();
+  let wingSaveError = false;
+  let scanSession = new AbortController();
+  let activeNotice: AbortController | undefined;
+  let scanning = false;
+  const startupNotice = new AbortController();
+  const ocrScript = join(app.isPackaged ? `${app.getAppPath()}.unpacked` : app.getAppPath(), 'scripts', 'test-tooltip-ocr.ps1');
 
   function getState(): HotkeyState {
     return {
@@ -139,16 +163,94 @@ async function startApp(): Promise<void> {
       count,
       scanAccelerator: bindings.scan.accelerator,
       overlay: { accelerator: bindings.overlay.accelerator, registered: bindings.overlay.registered },
+      ...(wing.rewards.length > 0 && { wing }),
+      ...(wingSaveError && { wingSaveError }),
     };
+  }
+
+  function persistCompletedWing(): void {
+    if (!wing.completed) return;
+    const completedAt = wing.completedAt ?? new Date().toISOString();
+    wing = { ...wing, completedAt };
+    try {
+      saveWing(wingHistoryPath, { ...wing, completed: true, completedAt });
+      wingSaveError = false;
+    } catch {
+      wingSaveError = true;
+      console.error('Could not save the local wing history.');
+    }
   }
 
   function scan(): void {
     count += 1;
     window.webContents.send('hotkey:state-changed', getState());
+    if (!overlayReady || shutdown.signal.aborted) return;
+    const game = getFocusedGameWindow();
+    if (!game) return;
+    const { bounds, handle } = game;
+
+    startupNotice.abort();
+    const getTarget = () => {
+      const focused = getFocusedGameWindow();
+      return focused?.handle === handle ? focused : null;
+    };
+
+    function showFeedback(status: StartupStatus): void {
+      activeNotice?.abort();
+      activeNotice = new AbortController();
+      const noticeSignal = AbortSignal.any([shutdown.signal, scanSession.signal, activeNotice.signal]);
+      const resultsShortcut = wing.rewards.length && bindings.overlay.registered ? bindings.overlay.accelerator : undefined;
+      void showGameNotice(gameWindows, { ...status, resultsShortcut }, noticeSignal, getTarget, true).catch(() => {
+        if (!noticeSignal.aborted) console.error('Could not show scan feedback in PoE.');
+      });
+    }
+
+    if (wing.completed) {
+      const complete = wingFeedback(wing, wing.rewards, 0, false);
+      showFeedback({ ...complete, hint: wingSaveError ? 'Wing konnte nicht gespeichert werden. Unter „Last wing“ erneut speichern.'
+        : 'Neuen Wing unter „Last wing“ starten.' });
+      return;
+    }
+    if (scanning) {
+      showFeedback({ ...wingFeedback(wing, [], 0, false), title: 'Scan läuft', hint: undefined, warning: false });
+      return;
+    }
+    activeNotice?.abort();
+    const signal = AbortSignal.any([shutdown.signal, scanSession.signal]);
+    scanning = true;
+    async function runScan(): Promise<void> {
+      try {
+        const frame = captureScreenRegion(bounds);
+        if (!getTarget()) return;
+        const scan = readRewards(await recognizeFrame(frame, ocrScript, signal));
+        if (signal.aborted) return;
+        const result = mergeScan(wing, scan.rewards.map((reward) => referenceReward(reward, modReference)));
+        wing = result.wing;
+        if (wing.completed) persistCompletedWing();
+        window.webContents.send('hotkey:state-changed', getState());
+        const status = wingFeedback(wing, wing.completed ? wing.rewards : scan.rewards, result.added, scan.incomplete, result.overflow);
+        showFeedback(wingSaveError ? { ...status, hint: 'Wing konnte nicht gespeichert werden. Unter „Last wing“ erneut speichern.' } : status);
+      } catch {
+        if (!signal.aborted) {
+          showFeedback({
+            ...wingFeedback(wing, [], 0, false),
+            title: 'Scan fehlgeschlagen',
+            hint: 'Spiel im Fenstermodus prüfen und erneut scannen.',
+          });
+        }
+      } finally {
+        scanning = false;
+      }
+    }
+
+    void runScan().catch(() => {
+      if (!signal.aborted) console.error('Could not show scan feedback in PoE.');
+    });
   }
 
-  function register(binding: typeof bindings.scan): boolean {
+  function register(action: Action, binding: typeof bindings.scan): boolean {
     try {
+      if (action === 'scan') return scanShortcut.register(binding.accelerator);
       return !globalShortcut.isRegistered(binding.accelerator)
         && globalShortcut.register(binding.accelerator, binding.activate);
     } catch {
@@ -156,11 +258,61 @@ async function startApp(): Promise<void> {
     }
   }
 
+  function unregister(action: Action, accelerator: string): void {
+    if (action === 'scan') scanShortcut.unregister();
+    else globalShortcut.unregister(accelerator);
+  }
+
   ipcMain.handle('hotkey:get-state', (event) => {
     if (event.senderFrame !== window.webContents.mainFrame) {
       throw new Error('Hotkey state is only available to the app window.');
     }
     return getState();
+  });
+
+  ipcMain.handle('wing:finish', (event) => {
+    if (event.senderFrame !== window.webContents.mainFrame) throw new Error('Wing state is only available to the overlay.');
+    if (!wing.rewards.length || wing.completed) return;
+    scanSession.abort();
+    scanSession = new AbortController();
+    wing = { ...wing, completed: true };
+    persistCompletedWing();
+    window.webContents.send('hotkey:state-changed', getState());
+  });
+
+  ipcMain.handle('wing:start', (event) => {
+    if (event.senderFrame !== window.webContents.mainFrame) throw new Error('Wing state is only available to the overlay.');
+    if (!wing.completed || wingSaveError) return;
+    scanSession.abort();
+    scanSession = new AbortController();
+    wing = newWing();
+    window.webContents.send('hotkey:state-changed', getState());
+  });
+
+  ipcMain.handle('wing:history', (event) => {
+    if (event.senderFrame !== window.webContents.mainFrame) throw new Error('Wing history is only available to the overlay.');
+    return readWingHistory(wingHistoryPath);
+  });
+
+  ipcMain.handle('wing:retry-save', (event) => {
+    if (event.senderFrame !== window.webContents.mainFrame) throw new Error('Wing history is only available to the overlay.');
+    if (wingSaveError) persistCompletedWing();
+    window.webContents.send('hotkey:state-changed', getState());
+  });
+
+  ipcMain.handle('wing:review-mods', (event, input: unknown) => {
+    if (event.senderFrame !== window.webContents.mainFrame) throw new Error('Wing history is only available to the overlay.');
+    const review = parseModReview(input);
+    if (wing.id === review.wingId) {
+      wing = { ...wing, rewards: reviewReward(wing.rewards, review) };
+      if (wing.completed) persistCompletedWing();
+      window.webContents.send('hotkey:state-changed', getState());
+      if (wingSaveError) throw new Error('Could not save the mod review.');
+      return;
+    }
+    const entry = readWingHistory(wingHistoryPath).find((savedWing) => savedWing.id === review.wingId);
+    if (!entry) throw new Error('Wing not found.');
+    saveWing(wingHistoryPath, { ...entry, rewards: reviewReward(entry.rewards, review) });
   });
 
   function getSettings(): HotkeySettings {
@@ -186,7 +338,7 @@ async function startApp(): Promise<void> {
     const changed = actions.filter((action) => active[action] !== bindings[action].accelerator);
     const previous = changed.map((action) => ({ action, ...bindings[action] }));
     for (const binding of previous) {
-      if (binding.registered) globalShortcut.unregister(binding.accelerator);
+      if (binding.registered) unregister(binding.action, binding.accelerator);
       bindings[binding.action].registered = false;
     }
 
@@ -194,7 +346,7 @@ async function startApp(): Promise<void> {
     for (const action of changed) {
       const binding = bindings[action];
       binding.accelerator = active[action];
-      binding.registered = register(binding);
+      binding.registered = register(action, binding);
       if (!binding.registered) {
         error = `${action === 'scan' ? 'Scan' : 'Overlay'} shortcut ${binding.accelerator} is unavailable. Try a different combination.`;
         break;
@@ -215,10 +367,10 @@ async function startApp(): Promise<void> {
       // Remove every new registration before restoring the old ones, including swaps.
       for (const action of changed) {
         const binding = bindings[action];
-        if (binding.registered) globalShortcut.unregister(binding.accelerator);
+        if (binding.registered) unregister(action, binding.accelerator);
       }
       for (const { action, ...old } of previous) {
-        bindings[action] = { ...old, registered: old.registered && register(old) };
+        bindings[action] = { ...old, registered: old.registered && register(action, old) };
       }
       if (previous.some(({ action, registered }) => registered && !bindings[action].registered)) {
         error += ' A previous shortcut is now unavailable. Free that combination and restart CuriousDisplay.';
@@ -235,7 +387,7 @@ async function startApp(): Promise<void> {
   });
 
   for (const action of actions) {
-    bindings[action].registered = register(bindings[action]);
+    bindings[action].registered = register(action, bindings[action]);
   }
 
   tray = new Tray(previewIcon ?? join(app.getAppPath(), 'assets', 'tray.ico'));
@@ -273,14 +425,16 @@ async function startApp(): Promise<void> {
   overlayReady = true;
   noticeStatus = status;
   showTrayStatus(status.title, status.warning ? status.messages : []);
-  void showStartupNotice(gameWindows, status, shutdown.signal).catch((error: unknown) => {
-    if (!shutdown.signal.aborted) console.error('Could not show the startup status in PoE:', error);
+  const startupSignal = AbortSignal.any([shutdown.signal, startupNotice.signal]);
+  void showStartupNotice(gameWindows, status, startupSignal).catch((error: unknown) => {
+    if (!startupSignal.aborted) console.error('Could not show the startup status in PoE:', error);
   });
 }
 
 async function reportFatalStartup(error: unknown): Promise<void> {
   if (shutdown.signal.aborted) return;
   console.error('Could not start CuriousDisplay:', error);
+  unregisterScan?.();
   globalShortcut.unregisterAll();
   const status: StartupStatus = {
     title: 'Could not start',
@@ -301,6 +455,7 @@ if (app.requestSingleInstanceLock()) {
   void app.whenReady().then(startApp).catch(reportFatalStartup);
   app.on('before-quit', () => shutdown.abort());
   app.on('will-quit', () => {
+    unregisterScan?.();
     globalShortcut.unregisterAll();
     tray?.destroy();
   });

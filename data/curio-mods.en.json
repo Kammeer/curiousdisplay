@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "revision": "2026-12-08",
+  "items": [
+    {
+      "id": "replica-abyssus",
+      "title": "Replica Abyssus",
+      "base": "Ezomyte Burgonet",
+      "source": "https://poedb.tw/us/Replica_Abyssus",
+      "mods": [
+        { "id": "all-attributes", "template": "+{0} to all Attributes", "ranges": [[20, 25]] },
+        { "id": "added-fire", "template": "Adds {0} to {1} Fire Damage to Attacks", "ranges": [[40, 40], [75, 75]] },
+        { "id": "added-cold", "template": "Adds {0} to {1} Cold Damage to Attacks", "ranges": [[30, 30], [65, 65]] },
+        { "id": "added-lightning", "template": "Adds {0} to {1} Lightning Damage to Attacks", "ranges": [[10, 10], [130, 130]] },
+        { "id": "melee-crit-multiplier", "template": "+{0}% to Melee Critical Strike Multiplier", "ranges": [[100, 125]] },
+        { "id": "increased-armour", "template": "{0}% increased Armour", "ranges": [[100, 120]] },
+        { "id": "elemental-damage-taken", "template": "{0}% increased Elemental Damage taken", "ranges": [[40, 50]] }
+      ]
+    },
+    {
+      "id": "replica-ambus-charge",
+      "title": "Replica Ambu's Charge",
+      "base": "Crusader Chainmail",
+      "source": "https://poedb.tw/us/Replica_Ambus_Charge",
+      "mods": [
+        { "id": "armour-energy-shield", "template": "{0}% increased Armour and Energy Shield", "ranges": [[180, 220]] },
+        { "id": "maximum-life", "template": "+{0} to maximum Life", "ranges": [[60, 80]] },
+        { "id": "all-elemental-resistances", "template": "+{0}% to all Elemental Resistances", "ranges": [[15, 15]] },
+        { "id": "share-endurance-charges", "template": "Share Endurance Charges with Party members within {0} metres", "ranges": [[12, 12]] },
+        { "id": "gain-endurance-charge-when-hit", "template": "Gain an Endurance Charge when you are Hit", "ranges": [] },
+        { "id": "life-loss-after-hit", "template": "Lose {0}% of Life per second if you have been Hit Recently", "ranges": [[2, 2]] }
+      ]
+    },
+    {
+      "id": "replica-heartbreaker",
+      "title": "Replica Heartbreaker",
+      "base": "Royal Skean",
+      "source": "https://poedb.tw/us/Replica_Heartbreaker",
+      "mods": [
+        { "id": "global-crit-chance", "template": "{0}% increased Global Critical Strike Chance", "ranges": [[40, 45]] },
+        { "id": "spell-damage", "template": "{0}% increased Spell Damage", "ranges": [[60, 70]] },
+        { "id": "energy-shield-recharge-start", "template": "{0}% faster start of Energy Shield Recharge", "ranges": [[40, 80]] },
+        { "id": "maximum-life", "template": "+{0} to maximum Life", "ranges": [[30, 50]] },
+        { "id": "impale-effect", "template": "{0}% increased Impale Effect", "ranges": [[20, 20]] },
+        { "id": "spell-impale-chance", "template": "{0}% chance to Impale on Spell Hit", "ranges": [[20, 20]] }
+      ]
+    }
+  ]
+}

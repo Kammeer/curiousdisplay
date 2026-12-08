@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { OcrLayout } from './curio-scan.cjs';
 
 const electron = vi.hoisted(() => ({
   app: {
@@ -57,11 +58,36 @@ const game = vi.hoisted(() => ({
 
 vi.mock('./windows-game.cjs', () => game);
 
+vi.mock('./scan-shortcut.cjs', () => ({
+  createScanShortcut: (_window: unknown, activate: () => void) => {
+    let active = '';
+    return {
+      register: (accelerator: string) => {
+        if (electron.globalShortcut.isRegistered(accelerator) || !electron.globalShortcut.register(accelerator, activate)) return false;
+        active = accelerator;
+        return true;
+      },
+      unregister: () => {
+        if (active) electron.globalShortcut.unregister(active);
+        active = '';
+      },
+    };
+  },
+}));
+const capture = vi.hoisted(() => vi.fn(() => Buffer.from('one frame')));
+vi.mock('./screen-capture.cjs', () => ({ captureScreenRegion: capture }));
+const recognize = vi.hoisted(() => vi.fn(async (): Promise<OcrLayout> => ({ width: 1920, height: 1080, words: [] })));
+vi.mock('./curio-scan.cjs', async (importOriginal) => ({
+  ...await importOriginal<typeof import('./curio-scan.cjs')>(),
+  recognizeFrame: recognize,
+}));
 const startupNotice = vi.hoisted(() => vi.fn(() => Promise.resolve(true)));
+const scanNotice = vi.hoisted(() => vi.fn(() => Promise.resolve(true)));
 
 vi.mock('./startup-status.cjs', async (importOriginal) => ({
   ...await importOriginal<typeof import('./startup-status.cjs')>(),
   showStartupNotice: startupNotice,
+  showGameNotice: scanNotice,
 }));
 
 vi.mock('electron', () => ({
@@ -133,6 +159,84 @@ describe('Electron hotkey handling', () => {
     expect(electron.webContents.send).toHaveBeenLastCalledWith('hotkey:state-changed', expect.objectContaining({ count: 2 }));
     expect(electron.webContents.send).toHaveBeenCalledTimes(2);
     expect(getState(event)).toMatchObject({ registered: true, count: 2 });
+  });
+
+  it('captures only with game focus and reads one frame through the scan shortcut', async () => {
+    await launch();
+    const [, activate] = electron.globalShortcut.register.mock.calls[0];
+    game.getFocusedGameWindow.mockReturnValue(null);
+    activate();
+    expect(capture).not.toHaveBeenCalled();
+
+    game.getFocusedGameWindow.mockReturnValue(gameWindow);
+    activate();
+    await vi.waitFor(() => expect(scanNotice).toHaveBeenCalledOnce());
+    expect(capture).toHaveBeenCalledExactlyOnceWith(gameWindow.bounds);
+    expect(recognize).toHaveBeenCalledExactlyOnceWith(Buffer.from('one frame'), expect.stringContaining('test-tooltip-ocr.ps1'), expect.any(AbortSignal));
+    expect(scanNotice).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ title: 'Kein Item erfasst' }),
+      expect.any(AbortSignal),
+      expect.any(Function),
+      true,
+    );
+  });
+
+  it('sends an accepted reward to the live wing list and shows the registered overlay shortcut', async () => {
+    recognize.mockResolvedValueOnce({
+      width: 1920,
+      height: 1080,
+      words: [
+        { text: 'CURIO', x: 100, y: 80, width: 50, height: 16 },
+        { text: 'DISPLAY', x: 156, y: 80, width: 62, height: 16 },
+        { text: 'TEMPERING', x: 91, y: 122, width: 105, height: 17 },
+        { text: 'ORB', x: 203, y: 122, width: 30, height: 17 },
+      ],
+    });
+    await launch();
+    const [, activate] = electron.globalShortcut.register.mock.calls[0];
+    activate();
+    await vi.waitFor(() => expect(scanNotice).toHaveBeenCalledOnce());
+    expect(electron.webContents.send).toHaveBeenLastCalledWith('hotkey:state-changed', expect.objectContaining({
+      wing: expect.objectContaining({ rewards: [{ title: 'TEMPERING ORB', base: '', type: 'Currency' }], target: 5, completed: false }),
+    }));
+    expect(scanNotice).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ title: 'Ein neues Item erfasst', resultsShortcut: 'Ctrl+Space' }),
+      expect.any(AbortSignal),
+      expect.any(Function),
+      true,
+    );
+    const finish = electron.ipcMain.handle.mock.calls.find(([channel]) => channel === 'wing:finish')![1];
+    finish({ senderFrame: electron.webContents.mainFrame });
+    const historyPath = join(userData, 'wing-history.json');
+    const history = JSON.parse(readFileSync(historyPath, 'utf8'));
+    expect(history.wings).toEqual([expect.objectContaining({ completed: true, rewards: [
+      { title: 'TEMPERING ORB', base: '', type: 'Currency' },
+    ] })]);
+    finish({ senderFrame: electron.webContents.mainFrame });
+    expect(JSON.parse(readFileSync(historyPath, 'utf8'))).toEqual(history);
+  });
+
+  it('saves an automatically completed wing exactly once and serves it in history', async () => {
+    const words = [[100, 80], [500, 80], [900, 80], [100, 460], [500, 460]].flatMap(([x, y]) => [
+      { text: 'CURIO', x, y, width: 50, height: 16 },
+      { text: 'DISPLAY', x: x + 56, y, width: 62, height: 16 },
+      { text: 'TEMPERING', x: x - 9, y: y + 42, width: 105, height: 17 },
+      { text: 'ORB', x: x + 103, y: y + 42, width: 30, height: 17 },
+    ]);
+    recognize.mockResolvedValueOnce({ width: 1920, height: 1080, words });
+    await launch();
+    const [, activate] = electron.globalShortcut.register.mock.calls[0];
+    activate();
+    await vi.waitFor(() => expect(scanNotice).toHaveBeenCalledOnce());
+    const history = electron.ipcMain.handle.mock.calls.find(([channel]) => channel === 'wing:history')![1];
+    const event = { senderFrame: electron.webContents.mainFrame };
+    const saved = history(event);
+    expect(saved).toEqual([expect.objectContaining({ completed: true, rewards: Array.from({ length: 5 }, () =>
+      ({ title: 'TEMPERING ORB', base: '', type: 'Currency' })) })]);
+    activate();
+    expect(history(event)).toEqual(saved);
   });
 
   it('reports an unavailable shortcut when Electron cannot register it', async () => {

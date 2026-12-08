@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Added a sourced reference for three replica uniques to correct small OCR text errors, check roll ranges and highlight readings that need review.
+- Added scanned mod lines and numeric rolls to reward details, with manual verification per item.
+- Saved completed wings as local JSON and made their reward details available in Wing history across restarts.
+- Added a manual single-frame Curio scan with local OCR and a top-right overlay showing the number of detected rewards by type.
+- Separated scan results from retry hints and added progress toward five rewards, a wing summary and controls for finishing a wing or starting the next one.
+- Linked scan feedback to the live Last wing result list, which shows item titles, base types and reward categories before the wing is complete.
+- Added a local project overview that reads the documentation and saves added or completed To-dos to the Markdown checklists.
+- Added a local Windows OCR experiment for testing saved tooltip images.
+- The OCR experiment now reports when it finds no readable text in an image.
 - Added an opt-in local icon preview for the portable executable, system tray and Settings window.
 - Moved the overlay navigation to a left sidebar and made the startup notice fit its message.
 - Expanded the in-game overlay into a larger panel with navigation for Last wing, Wing history, Shortcuts, About, and Legal notice. The wing views show empty states.

@@ -5,9 +5,12 @@ files:
   - dist/electron/**
   - dist/ui/browser/**
   - assets/tray.ico
+  - data/curio-mods.en.json
+  - scripts/test-tooltip-ocr.ps1
   - LICENSE
 asarUnpack:
   - assets/tray.ico
+  - scripts/test-tooltip-ocr.ps1
   - node_modules/@koromix/koffi-win32-x64/**
 npmRebuild: false
 win:

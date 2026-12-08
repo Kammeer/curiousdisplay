@@ -123,6 +123,38 @@ footer { margin-top: 20px; font-size: 0.8rem; color: var(--color-text-muted); }
 }
 .overlay-empty p { margin-top: 6px; color: var(--color-text-muted); }
 .overlay-muted { color: var(--color-text-muted); }
+.wing-progress { display: block; width: 100%; margin-top: 8px; accent-color: var(--color-accent); }
+.wing-rewards { margin: 12px 0 16px; padding: 0; list-style: none; }
+.wing-rewards > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.wing-item { flex: 1 1 12rem; min-width: 0; }
+.wing-item-base { display: block; color: var(--color-text-muted); font-size: .85rem; }
+.wing-item-type {
+  padding: 2px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  color: var(--color-accent);
+  font-size: .8rem;
+}
+.wing-mods, .wing-mods-empty { flex: 0 0 100%; color: var(--color-text-muted); font-size: .85rem; }
+.wing-mods summary, .history-wing summary { cursor: pointer; }
+.wing-mods summary span { margin-left: .4rem; color: var(--color-accent); }
+.wing-mods ul { list-style: none; padding: 6px 0; color: var(--color-text); }
+.wing-mods li + li { margin-top: 3px; }
+.mod-reference, .mod-raw { display: block; color: var(--color-text-muted); }
+.mod-reference.mod-review-needed { color: var(--color-accent); }
+.wing-mods label { display: flex; align-items: baseline; gap: .35rem; }
+.wing-mods input { margin-left: 0; accent-color: var(--color-accent); }
+.history-wing { padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--color-border); }
+.history-wing summary span { margin-left: .5rem; color: var(--color-text-muted); }
+.wing-action { padding: 6px 12px; color: var(--color-accent); background: var(--color-accent-surface); border: 1px solid var(--color-border); border-radius: 5px; font: inherit; cursor: pointer; }
 .overlay-shortcuts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
